@@ -31,6 +31,7 @@ FAN_NAMES = {
     Fan.GANG_SHANG_HUA: "杠上花",
     Fan.HAI_DI_LAO_YUE: "海底撈月",
     Fan.JIN_GOU_DIAO: "金鉤釣",
+    Fan.QIA_456: "456掐",
     Fan.QING_YI_SE: "清一色",
     Fan.JIANG_DUI: "將對",
     Fan.QING_HU: "請胡",

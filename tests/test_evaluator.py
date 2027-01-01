@@ -69,6 +69,21 @@ def test_event_context_adds_only_explicit_event_fans() -> None:
     assert Fan.GANG_SHANG_PAO not in result.fans
 
 
+def test_self_draw_adds_one_fan_for_each_456_meld() -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TIAO, 3), t(Suit.TIAO, 4), t(Suit.TIAO, 5),
+        t(Suit.TIAO, 4), t(Suit.TIAO, 5), t(Suit.TIAO, 6),
+        t(Suit.TONG, 8), t(Suit.TONG, 8), t(Suit.TONG, 8),
+        t(Suit.TIAO, 7), t(Suit.TIAO, 7),
+    ])
+    self_draw = evaluate_hand(hand, EvaluationContext(win_method=WinMethod.SELF_DRAW))
+    discard = evaluate_hand(hand, EvaluationContext(win_method=WinMethod.DISCARD))
+
+    assert self_draw.fans.count(Fan.QIA_456) == 1
+    assert self_draw.total_fan == 2
+    assert Fan.QIA_456 not in discard.fans
+
+
 @pytest.mark.parametrize(
     ("context", "expected"),
     [

@@ -76,6 +76,9 @@ def evaluate_hand(hand: Hand, context: EvaluationContext | None = None) -> HandE
         for decomposition in decompositions
     )
     fan_result, decomposition = max(candidates, key=lambda item: item[0].total_fan)
+    if context.win_method is WinMethod.SELF_DRAW:
+        qia_count = _count_456_melds(decomposition)
+        fan_result = _append_fans(fan_result, *(Fan.QIA_456 for _ in range(qia_count)))
     return HandEvaluation(
         True,
         WinningType.STANDARD,
@@ -102,6 +105,18 @@ def _append_event_fans(result: FanResult, context: EvaluationContext) -> FanResu
 
 def _append_fans(result: FanResult, *fans: Fan) -> FanResult:
     return FanResult(result.fans + tuple(fans))
+
+
+def _count_456_melds(decomposition: StandardDecomposition) -> int:
+    concealed_count = sum(
+        tuple(tile.rank for tile in meld.tiles) == (4, 5, 6)
+        for meld in decomposition.melds
+    )
+    exposed_count = sum(
+        tuple(sorted(tile.rank for tile in meld.tiles)) == (4, 5, 6)
+        for meld in decomposition.exposed_melds
+    )
+    return concealed_count + exposed_count
 
 
 def _is_one_suit(hand: Hand) -> bool:
