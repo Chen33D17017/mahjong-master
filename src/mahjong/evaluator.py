@@ -11,7 +11,7 @@ from enum import Enum
 from .hands import Hand
 from .patterns import Fan, FanResult, evaluate_qinghu_fans, evaluate_standard_fans
 from .settlement import WinMethod
-from .tiles import Suit
+from .tiles import Suit, Tile
 from .winning import StandardDecomposition, find_standard_decompositions, is_long_qinghu, is_qinghu
 
 
@@ -27,6 +27,7 @@ class EvaluationContext:
     """Optional event facts needed for non-static fan patterns."""
 
     win_method: WinMethod | None = None
+    winning_tile: Tile | None = None
     gang_just_occurred: bool = False
     last_wall_tile: bool = False
     reported_hu: bool = False

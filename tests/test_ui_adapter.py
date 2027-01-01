@@ -48,6 +48,24 @@ def test_ui_payload_returns_chinese_name_for_qia_456() -> None:
     assert "456掐" in {fan["name"] for fan in result["fans"]}
 
 
+def test_ui_payload_preserves_win_method_and_winning_tile() -> None:
+    payload = {
+        "hand": [
+            {"suit": "tong", "rank": 1}, {"suit": "tong", "rank": 2}, {"suit": "tong", "rank": 3},
+            {"suit": "tong", "rank": 4}, {"suit": "tong", "rank": 5}, {"suit": "tong", "rank": 6},
+            {"suit": "tiao", "rank": 7}, {"suit": "tiao", "rank": 8}, {"suit": "tiao", "rank": 9},
+            {"suit": "tiao", "rank": 1}, {"suit": "tiao", "rank": 1},
+        ],
+        "last_event": "discard",
+        "winning_tile": {"suit": "tiao", "rank": 1},
+    }
+
+    result = evaluate_payload(payload)
+
+    assert result["win_method"] == "discard"
+    assert result["winning_tile"] == {"suit": "tiao", "rank": 1}
+
+
 def test_ui_payload_serializes_m2a_effective_draws() -> None:
     payload = {
         "hand": [

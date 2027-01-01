@@ -34,6 +34,7 @@ class BoardSnapshot:
     active_players: tuple[int, ...] = (0, 1, 2, 3)
     player_index: int = 0
     last_event: SnapshotEvent = SnapshotEvent.NONE
+    winning_tile: Tile | None = None
     gang_just_occurred: bool = False
     last_wall_tile: bool = False
     reported_hu: bool = False
@@ -70,6 +71,7 @@ class BoardSnapshot:
         }[self.last_event]
         return EvaluationContext(
             win_method=method,
+            winning_tile=self.winning_tile,
             gang_just_occurred=self.gang_just_occurred,
             last_wall_tile=self.last_wall_tile,
             reported_hu=self.reported_hu,

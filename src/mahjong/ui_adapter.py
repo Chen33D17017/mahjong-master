@@ -25,6 +25,11 @@ def snapshot_from_payload(payload: Mapping[str, Any]) -> BoardSnapshot:
         active_players=tuple(payload.get("active_players", (0, 1, 2, 3))),
         player_index=int(payload.get("player_index", 0)),
         last_event=SnapshotEvent(payload.get("last_event", SnapshotEvent.NONE.value)),
+        winning_tile=(
+            _tile_from_payload(payload["winning_tile"])
+            if payload.get("winning_tile") is not None
+            else None
+        ),
         gang_just_occurred=bool(payload.get("gang_just_occurred", False)),
         last_wall_tile=bool(payload.get("last_wall_tile", False)),
         reported_hu=bool(payload.get("reported_hu", False)),
@@ -37,6 +42,8 @@ def evaluate_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "is_win": result.is_win,
         "winning_type": result.winning_type.value,
+        "win_method": snapshot.evaluation_context.win_method.value if snapshot.evaluation_context.win_method else None,
+        "winning_tile": _tile_to_payload(snapshot.winning_tile),
         "total_fan": result.total_fan,
         "fans": [
             {"name": FAN_NAMES[fan], "value": FAN_VALUES[fan]}
@@ -85,6 +92,12 @@ def _tile_from_payload(payload: Mapping[str, Any]) -> Tile:
         return Tile(Suit(payload["suit"]), int(payload["rank"]))
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError("tile must contain suit=tong/tiao and rank=1..9") from error
+
+
+def _tile_to_payload(tile: Tile | None) -> dict[str, Any] | None:
+    if tile is None:
+        return None
+    return {"suit": tile.suit.value, "rank": tile.rank}
 
 
 def _meld_from_payload(payload: Mapping[str, Any]) -> Meld:
