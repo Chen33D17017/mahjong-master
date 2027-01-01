@@ -48,7 +48,12 @@ class Mad4MahjongDetector:
             raise FileNotFoundError(path)
 
         result = self._model.predict(
-            source=str(path), imgsz=image_size, conf=confidence, verbose=False
+            source=str(path),
+            imgsz=image_size,
+            conf=confidence,
+            device="cpu",
+            half=False,
+            verbose=False,
         )[0]
         obb = getattr(result, "obb", None)
         if obb is None:

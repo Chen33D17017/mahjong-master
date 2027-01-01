@@ -8,20 +8,22 @@
 
 ```bash
 uv sync --extra vision
-uv run --extra vision python -m mahjong.vision docs/sample.JPG
+uv run --extra vision python scripts/detect_image.py docs/sample.JPG
 ```
 
 也可以指定信心門檻或本地權重：
 
 ```bash
-uv run --extra vision python -m mahjong.vision \
+uv run --extra vision python scripts/detect_image.py \
   docs/sample.JPG --confidence 0.4 --image-size 1280
 
-uv run --extra vision python -m mahjong.vision \
+uv run --extra vision python scripts/detect_image.py \
   docs/sample.JPG --weights /path/to/model.pt
 ```
 
 輸出是 JSON。每個 detection 都包含原始 label、信心度、bounding box，以及是否能對應到崇州斷掐勾使用的筒／條牌。萬子、字牌、花牌或未知 label 會保留在 `unsupported` 類別中，等待後續人工修正流程處理。
+
+目前 adapter 明確使用 CPU 推論，因為 YOLO26 在 Apple MPS 上仍有相容性限制；在 Apple Silicon 上先以 CPU 完成穩定性驗證。
 
 ## 目前限制
 
