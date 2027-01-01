@@ -19,6 +19,7 @@ class Fan(str, Enum):
     GANG_SHANG_HUA = "gang_shang_hua"
     HAI_DI_LAO_YUE = "hai_di_lao_yue"
     JIN_GOU_DIAO = "jin_gou_diao"
+    QIA_456 = "qia_456"
     QING_YI_SE = "qing_yi_se"
     JIANG_DUI = "jiang_dui"
     QING_HU = "qing_hu"
@@ -36,6 +37,7 @@ FAN_VALUES: dict[Fan, int] = {
     Fan.QIANG_GANG_HU: 1,
     Fan.HAI_DI_LAO_YUE: 1,
     Fan.JIN_GOU_DIAO: 0,
+    Fan.QIA_456: 1,
     Fan.QING_YI_SE: 2,
     Fan.JIANG_DUI: 2,
     Fan.QING_HU: 2,
