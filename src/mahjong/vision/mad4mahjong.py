@@ -52,7 +52,6 @@ class Mad4MahjongDetector:
             imgsz=image_size,
             conf=confidence,
             device="cpu",
-            half=False,
             verbose=False,
         )[0]
         obb = getattr(result, "obb", None)
