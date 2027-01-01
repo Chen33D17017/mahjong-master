@@ -18,9 +18,8 @@ def test_static_fans_are_accumulated() -> None:
         t(Suit.TONG, 8), t(Suit.TONG, 8),
     ])
     result = evaluate_standard_fans(hand)
-    assert Fan.DUI_DUI_HU in result.fans
     assert Fan.JIANG_DUI in result.fans
-    assert result.total_fan == 4
+    assert result.total_fan == 3
 
 
 def test_qinghu_and_long_qing_have_confirmed_values() -> None:

@@ -12,7 +12,6 @@ from .winning import StandardDecomposition, find_standard_decompositions, is_qin
 class Fan(str, Enum):
     PING_HU = "ping_hu"
     DUANYAOJIU = "duanyaojiu"
-    DUI_DUI_HU = "dui_dui_hu"
     GEN = "gen"
     QIANG_GANG_HU = "qiang_gang_hu"
     GANG_SHANG_PAO = "gang_shang_pao"
@@ -30,7 +29,6 @@ class Fan(str, Enum):
 FAN_VALUES: dict[Fan, int] = {
     Fan.PING_HU: 0,
     Fan.DUANYAOJIU: 1,
-    Fan.DUI_DUI_HU: 1,
     Fan.GEN: 1,
     Fan.GANG_SHANG_PAO: 1,
     Fan.GANG_SHANG_HUA: 2,
@@ -43,6 +41,23 @@ FAN_VALUES: dict[Fan, int] = {
     Fan.QING_HU: 2,
     Fan.LONG_QING: 3,
     Fan.BAO_HU: 2,
+}
+
+FAN_NAMES: dict[Fan, str] = {
+    Fan.PING_HU: "平胡",
+    Fan.DUANYAOJIU: "斷幺九",
+    Fan.GEN: "根",
+    Fan.QIANG_GANG_HU: "搶杠胡",
+    Fan.GANG_SHANG_PAO: "杠上炮",
+    Fan.GANG_SHANG_HUA: "杠上花",
+    Fan.HAI_DI_LAO_YUE: "海底撈月",
+    Fan.JIN_GOU_DIAO: "金鉤釣",
+    Fan.QIA_456: "456掐",
+    Fan.QING_YI_SE: "清一色",
+    Fan.JIANG_DUI: "將對",
+    Fan.QING_HU: "請胡",
+    Fan.LONG_QING: "龍請",
+    Fan.BAO_HU: "報胡",
 }
 
 
@@ -75,10 +90,8 @@ def evaluate_standard_fans(hand: Hand, decomposition: StandardDecomposition | No
     if all(tile.rank not in (1, 9) for tile in all_tiles):
         fans.append(Fan.DUANYAOJIU)
 
-    if _is_all_pungs(decomposition):
-        fans.append(Fan.DUI_DUI_HU)
-        if all(tile.rank in (2, 5, 8) for tile in all_tiles):
-            fans.append(Fan.JIANG_DUI)
+    if _is_all_pungs(decomposition) and all(tile.rank in (2, 5, 8) for tile in all_tiles):
+        fans.append(Fan.JIANG_DUI)
 
     root_count = sum(count // 4 for count in counts)
     fans.extend([Fan.GEN] * root_count)
