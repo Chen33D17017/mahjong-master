@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from .hands import Hand, Meld, MeldType
+from .analysis import analyze_snapshot
 from .snapshot import BoardSnapshot, SnapshotEvent, evaluate_snapshot
 from .tiles import Suit, Tile
 from .patterns import FAN_NAMES, FAN_VALUES
@@ -43,6 +44,40 @@ def evaluate_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
         ],
         "remaining_tile_counts": snapshot.remaining_tile_counts,
     }
+
+
+def analyze_payload(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Serialize M2-A one-discard analysis for the local UI."""
+
+    snapshot = snapshot_from_payload(payload)
+    return [
+        {
+            "discard": {
+                "suit": result.discarded_tile.suit.value,
+                "rank": result.discarded_tile.rank,
+            },
+            "is_tenpai": result.is_tenpai,
+            "effective_kind_count": result.effective_kind_count,
+            "total_remaining_count": result.total_remaining_count,
+            "effective_draws": [
+                {
+                    "tile": {
+                        "suit": draw.tile.suit.value,
+                        "rank": draw.tile.rank,
+                    },
+                    "remaining_count": draw.remaining_count,
+                    "winning_type": draw.evaluation.winning_type.value,
+                    "total_fan": draw.evaluation.total_fan,
+                    "fans": [
+                        {"name": fan.value, "value": draw.evaluation.fan_result.fan_values[fan]}
+                        for fan in draw.evaluation.fans
+                    ],
+                }
+                for draw in result.effective_draws
+            ],
+        }
+        for result in analyze_snapshot(snapshot)
+    ]
 
 
 def _tile_from_payload(payload: Mapping[str, Any]) -> Tile:

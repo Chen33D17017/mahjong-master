@@ -1,4 +1,4 @@
-from mahjong.ui_adapter import evaluate_payload, snapshot_from_payload
+from mahjong.ui_adapter import analyze_payload, evaluate_payload, snapshot_from_payload
 from mahjong.tiles import Suit, Tile
 
 
@@ -46,3 +46,29 @@ def test_ui_payload_returns_chinese_name_for_qia_456() -> None:
     }
     result = evaluate_payload(payload)
     assert "456掐" in {fan["name"] for fan in result["fans"]}
+
+
+def test_ui_payload_serializes_m2a_effective_draws() -> None:
+    payload = {
+        "hand": [
+            {"suit": "tong", "rank": 1}, {"suit": "tong", "rank": 2}, {"suit": "tong", "rank": 3},
+            {"suit": "tong", "rank": 4}, {"suit": "tong", "rank": 5}, {"suit": "tong", "rank": 6},
+            {"suit": "tiao", "rank": 2}, {"suit": "tiao", "rank": 3},
+            {"suit": "tiao", "rank": 7}, {"suit": "tiao", "rank": 7},
+            {"suit": "tong", "rank": 9},
+        ],
+        "discards": [{"suit": "tiao", "rank": 1}] * 3 + [{"suit": "tiao", "rank": 4}],
+    }
+
+    results = analyze_payload(payload)
+    target = next(item for item in results if item["discard"] == {"suit": "tong", "rank": 9})
+
+    assert target["is_tenpai"]
+    assert target["total_remaining_count"] == 4
+    assert [
+        (draw["tile"], draw["remaining_count"])
+        for draw in target["effective_draws"]
+    ] == [
+        ({"suit": "tiao", "rank": 1}, 1),
+        ({"suit": "tiao", "rank": 4}, 3),
+    ]
