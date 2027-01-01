@@ -39,6 +39,7 @@ class BoardSnapshot:
     gang_just_occurred: bool = False
     last_wall_tile: bool = False
     reported_hu: bool = False
+    wall_remaining_count: int | None = None
 
     def __post_init__(self) -> None:
         if any(player < 0 or player > 3 for player in self.active_players):
@@ -48,6 +49,11 @@ class BoardSnapshot:
         if not 0 <= self.player_index <= 3:
             raise ValueError("player index must be between 0 and 3")
         counts_from_tiles(self._all_visible_tiles())
+        if self.wall_remaining_count is not None:
+            if self.wall_remaining_count <= 0:
+                raise ValueError("wall remaining count must be positive")
+            if self.wall_remaining_count > sum(self.remaining_tile_counts):
+                raise ValueError("wall remaining count cannot exceed unknown tiles")
 
     @property
     def visible_tiles(self) -> tuple[Tile, ...]:

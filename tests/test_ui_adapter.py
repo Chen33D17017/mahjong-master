@@ -175,3 +175,28 @@ def test_ui_payload_recommends_best_discard_with_explainable_metrics() -> None:
         {"suit": "tiao", "rank": 4},
     ]
     assert result["gang_options"] == []
+
+
+def test_ui_payload_calculates_exact_one_draw_probability() -> None:
+    payload = {
+        "hand": [
+            {"suit": "tong", "rank": 1}, {"suit": "tong", "rank": 2},
+            {"suit": "tong", "rank": 3}, {"suit": "tiao", "rank": 2},
+            {"suit": "tiao", "rank": 3}, {"suit": "tiao", "rank": 7},
+            {"suit": "tiao", "rank": 7}, {"suit": "tong", "rank": 9},
+        ],
+        "own_melds": [{"kind": "kong", "tiles": [{"suit": "tong", "rank": 8}] * 4}],
+        "discards": [{"suit": "tiao", "rank": 1}] * 3 + [{"suit": "tiao", "rank": 4}],
+        "wall_remaining_count": 30,
+    }
+
+    from mahjong.ui_adapter import probability_payload
+
+    result = probability_payload(payload)
+    best = result["discard_options"][0]
+
+    assert result["wall_remaining_count"] == 30
+    assert best["discard"] == {"suit": "tong", "rank": 9}
+    assert best["effective_tile_count"] == 4
+    assert best["effective_probability"] == 4 / 30
+    assert [draw["probability"] for draw in best["effective_tiles"]] == [1 / 30, 3 / 30]

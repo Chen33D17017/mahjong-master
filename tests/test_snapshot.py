@@ -57,6 +57,21 @@ def test_snapshot_counts_current_hand_other_melds_and_discards() -> None:
     assert snapshot.remaining_tile_counts[t(Suit.TIAO, 1).tile_id] == 3
 
 
+def test_snapshot_accepts_a_valid_remaining_wall_count() -> None:
+    hand = Hand.from_tiles([t(Suit.TONG, 1)] * 2)
+
+    snapshot = BoardSnapshot(hand, wall_remaining_count=30)
+
+    assert snapshot.wall_remaining_count == 30
+
+
+def test_snapshot_rejects_wall_count_larger_than_unknown_tiles() -> None:
+    hand = Hand.from_tiles([t(Suit.TONG, 1)] * 2)
+
+    with pytest.raises(ValueError, match="cannot exceed unknown tiles"):
+        BoardSnapshot(hand, wall_remaining_count=71)
+
+
 def test_snapshot_translates_last_event_to_evaluation_context() -> None:
     hand = Hand.from_tiles([
         t(Suit.TIAO, 3), t(Suit.TIAO, 4), t(Suit.TIAO, 5),
