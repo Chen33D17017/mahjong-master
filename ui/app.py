@@ -40,6 +40,14 @@ class UIRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self) -> None:  # noqa: N802
+        if urlparse(self.path).path == "/static/board_editor.js":
+            content = (UI_ROOT / "static" / "board_editor.js").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+            return
         pages = {
             "/": "index.html",
             "/index.html": "index.html",
