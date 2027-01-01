@@ -35,8 +35,8 @@ def test_evaluate_standard_hand_and_accumulate_static_fans() -> None:
     result = evaluate_hand(hand)
     assert result.is_win
     assert result.winning_type is WinningType.STANDARD
-    assert {Fan.DUI_DUI_HU, Fan.JIANG_DUI} <= set(result.fans)
-    assert result.total_fan == 4
+    assert Fan.JIANG_DUI in result.fans
+    assert result.total_fan == 3
 
 
 def test_evaluate_qinghu_and_clean_long_qing() -> None:

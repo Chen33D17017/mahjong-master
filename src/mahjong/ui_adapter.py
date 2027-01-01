@@ -6,7 +6,7 @@ from typing import Any
 from .hands import Hand, Meld, MeldType
 from .snapshot import BoardSnapshot, SnapshotEvent, evaluate_snapshot
 from .tiles import Suit, Tile
-from .patterns import FAN_VALUES
+from .patterns import FAN_NAMES, FAN_VALUES
 
 
 def snapshot_from_payload(payload: Mapping[str, Any]) -> BoardSnapshot:
@@ -38,7 +38,7 @@ def evaluate_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
         "winning_type": result.winning_type.value,
         "total_fan": result.total_fan,
         "fans": [
-            {"name": fan.value, "value": FAN_VALUES[fan]}
+            {"name": FAN_NAMES[fan], "value": FAN_VALUES[fan]}
             for fan in result.fans
         ],
         "remaining_tile_counts": snapshot.remaining_tile_counts,
