@@ -63,6 +63,8 @@ def evaluate_hand(hand: Hand, context: EvaluationContext | None = None) -> HandE
     context = context or EvaluationContext()
 
     if is_qinghu(hand):
+        if context.win_method is not WinMethod.SELF_DRAW:
+            return HandEvaluation(False, WinningType.NONE, None)
         winning_type = WinningType.LONG_QING if is_long_qinghu(hand) else WinningType.QINGHU
         fan_result = evaluate_qinghu_fans(hand, context.qinghu_discard)
         if _is_one_suit(hand):

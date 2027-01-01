@@ -45,11 +45,34 @@ def test_evaluate_qinghu_and_clean_long_qing() -> None:
         t(Suit.TONG, 4), t(Suit.TONG, 4), t(Suit.TONG, 6), t(Suit.TONG, 6),
         t(Suit.TONG, 8), t(Suit.TONG, 8), t(Suit.TONG, 9),
     ])
-    result = evaluate_hand(hand)
+    result = evaluate_hand(
+        hand,
+        EvaluationContext(
+            win_method=WinMethod.SELF_DRAW,
+            qinghu_discard=t(Suit.TONG, 9),
+        ),
+    )
     assert result.is_win
     assert result.winning_type is WinningType.LONG_QING
     assert {Fan.LONG_QING, Fan.QING_YI_SE} <= set(result.fans)
-    assert result.total_fan == 5
+    assert result.total_fan == 6
+
+
+@pytest.mark.parametrize("method", [WinMethod.DISCARD, WinMethod.ROB_KONG])
+def test_qinghu_can_only_win_by_self_draw(method: WinMethod) -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 2), t(Suit.TONG, 2), t(Suit.TONG, 2), t(Suit.TONG, 2),
+        t(Suit.TONG, 4), t(Suit.TONG, 4), t(Suit.TONG, 6), t(Suit.TONG, 6),
+        t(Suit.TONG, 8), t(Suit.TONG, 8), t(Suit.TONG, 9),
+    ])
+
+    result = evaluate_hand(
+        hand,
+        EvaluationContext(win_method=method, qinghu_discard=t(Suit.TONG, 9)),
+    )
+
+    assert not result.is_win
+    assert result.winning_type is WinningType.NONE
 
 
 def test_event_context_adds_only_explicit_event_fans() -> None:

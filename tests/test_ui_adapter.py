@@ -85,6 +85,24 @@ def test_ui_payload_evaluates_qinghu_discard_fan() -> None:
     assert {fan["name"] for fan in result["fans"]} == {"龍請", "斷幺九"}
 
 
+def test_ui_payload_rejects_qinghu_on_discard() -> None:
+    result = evaluate_payload({
+        "hand": [
+            {"suit": "tong", "rank": 2}, {"suit": "tong", "rank": 2},
+            {"suit": "tong", "rank": 2}, {"suit": "tong", "rank": 2},
+            {"suit": "tong", "rank": 4}, {"suit": "tong", "rank": 4},
+            {"suit": "tong", "rank": 6}, {"suit": "tong", "rank": 6},
+            {"suit": "tong", "rank": 8}, {"suit": "tong", "rank": 8},
+            {"suit": "tong", "rank": 9},
+        ],
+        "last_event": "discard",
+        "qinghu_discard": {"suit": "tong", "rank": 9},
+    })
+
+    assert not result["is_win"]
+    assert result["winning_type"] == "none"
+
+
 def test_ui_payload_serializes_m2a_effective_draws() -> None:
     payload = {
         "hand": [
