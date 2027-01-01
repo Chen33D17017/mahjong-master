@@ -24,6 +24,16 @@ result.total_fan    # 4
 
 `result.is_win` 為 `False` 時，`winning_type` 是 `NONE`，番型為空，總番數為 0。
 
+## 直接試玩
+
+專案根目錄有互動腳本 `test_hand.py`，不需要先寫 Python 程式：
+
+```bash
+uv run python test_hand.py
+```
+
+接著貼上牌面，例如 `222筒 555筒 888條 88筒`，再依提示回答自摸、杠後、海底與報胡狀態即可。
+
 ## 事件番
 
 杠上花、杠上炮、搶杠胡、海底撈月與報胡不是單靠牌面可以推導的資訊，呼叫端要透過 `EvaluationContext` 明確提供：
