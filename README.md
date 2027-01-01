@@ -24,3 +24,5 @@ uv add --dev <package>
 ```
 
 專案規劃請參考 [docs/ROADMAP.md](docs/ROADMAP.md)，規則確認請參考 [docs/RULES_QUESTIONNAIRE.md](docs/RULES_QUESTIONNAIRE.md)。
+
+固定圖片讀牌測試請參考 [docs/VISION_SAMPLE.md](docs/VISION_SAMPLE.md)。影像辨識依賴是 optional，不安裝也不影響規則引擎。
