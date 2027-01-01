@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from mahjong.ui_adapter import analyze_gang_payload, analyze_payload, evaluate_payload
+from mahjong.ui_adapter import analyze_gang_payload, analyze_payload, evaluate_payload, recommend_payload
 from mahjong.vision.mad4mahjong import Mad4MahjongDetector
 from mahjong.vision.upload import extract_image_upload
 
@@ -52,6 +52,7 @@ class UIRequestHandler(BaseHTTPRequestHandler):
             "/": "index.html",
             "/index.html": "index.html",
             "/m2b": "m2b.html",
+            "/m2c": "m2c.html",
             "/m1-samples": "m1_samples.html",
         }
         page = pages.get(urlparse(self.path).path)
@@ -67,7 +68,7 @@ class UIRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         route = urlparse(self.path).path
-        if route not in {"/api/evaluate", "/api/analyze", "/api/gang-analyze", "/api/vision"}:
+        if route not in {"/api/evaluate", "/api/analyze", "/api/gang-analyze", "/api/recommend", "/api/vision"}:
             self.send_error(404)
             return
         if route == "/api/vision":
@@ -80,6 +81,8 @@ class UIRequestHandler(BaseHTTPRequestHandler):
                 result = analyze_payload(payload)
             elif route == "/api/gang-analyze":
                 result = analyze_gang_payload(payload)
+            elif route == "/api/recommend":
+                result = recommend_payload(payload)
             else:
                 result = evaluate_payload(payload)
             response = {"ok": True, "result": result}
