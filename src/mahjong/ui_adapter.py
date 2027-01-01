@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from .hands import Hand, Meld, MeldType
+from .analysis import analyze_snapshot
 from .snapshot import BoardSnapshot, SnapshotEvent, evaluate_snapshot
 from .tiles import Suit, Tile
 from .patterns import FAN_NAMES, FAN_VALUES
@@ -24,6 +25,16 @@ def snapshot_from_payload(payload: Mapping[str, Any]) -> BoardSnapshot:
         active_players=tuple(payload.get("active_players", (0, 1, 2, 3))),
         player_index=int(payload.get("player_index", 0)),
         last_event=SnapshotEvent(payload.get("last_event", SnapshotEvent.NONE.value)),
+        winning_tile=(
+            _tile_from_payload(payload["winning_tile"])
+            if payload.get("winning_tile") is not None
+            else None
+        ),
+        qinghu_discard=(
+            _tile_from_payload(payload["qinghu_discard"])
+            if payload.get("qinghu_discard") is not None
+            else None
+        ),
         gang_just_occurred=bool(payload.get("gang_just_occurred", False)),
         last_wall_tile=bool(payload.get("last_wall_tile", False)),
         reported_hu=bool(payload.get("reported_hu", False)),
@@ -36,6 +47,9 @@ def evaluate_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "is_win": result.is_win,
         "winning_type": result.winning_type.value,
+        "win_method": snapshot.evaluation_context.win_method.value if snapshot.evaluation_context.win_method else None,
+        "winning_tile": _tile_to_payload(snapshot.winning_tile),
+        "qinghu_discard": _tile_to_payload(snapshot.qinghu_discard),
         "total_fan": result.total_fan,
         "fans": [
             {"name": FAN_NAMES[fan], "value": FAN_VALUES[fan]}
@@ -45,11 +59,51 @@ def evaluate_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def analyze_payload(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Serialize M2-A one-discard analysis for the local UI."""
+
+    snapshot = snapshot_from_payload(payload)
+    return [
+        {
+            "discard": {
+                "suit": result.discarded_tile.suit.value,
+                "rank": result.discarded_tile.rank,
+            },
+            "is_tenpai": result.is_tenpai,
+            "effective_kind_count": result.effective_kind_count,
+            "total_remaining_count": result.total_remaining_count,
+            "effective_draws": [
+                {
+                    "tile": {
+                        "suit": draw.tile.suit.value,
+                        "rank": draw.tile.rank,
+                    },
+                    "remaining_count": draw.remaining_count,
+                    "winning_type": draw.evaluation.winning_type.value,
+                    "total_fan": draw.evaluation.total_fan,
+                    "fans": [
+                        {"name": fan.value, "value": draw.evaluation.fan_result.fan_values[fan]}
+                        for fan in draw.evaluation.fans
+                    ],
+                }
+                for draw in result.effective_draws
+            ],
+        }
+        for result in analyze_snapshot(snapshot)
+    ]
+
+
 def _tile_from_payload(payload: Mapping[str, Any]) -> Tile:
     try:
         return Tile(Suit(payload["suit"]), int(payload["rank"]))
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError("tile must contain suit=tong/tiao and rank=1..9") from error
+
+
+def _tile_to_payload(tile: Tile | None) -> dict[str, Any] | None:
+    if tile is None:
+        return None
+    return {"suit": tile.suit.value, "rank": tile.rank}
 
 
 def _meld_from_payload(payload: Mapping[str, Any]) -> Meld:

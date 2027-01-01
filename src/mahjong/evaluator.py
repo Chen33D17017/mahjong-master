@@ -11,7 +11,7 @@ from enum import Enum
 from .hands import Hand
 from .patterns import Fan, FanResult, evaluate_qinghu_fans, evaluate_standard_fans
 from .settlement import WinMethod
-from .tiles import Suit
+from .tiles import Suit, Tile
 from .winning import StandardDecomposition, find_standard_decompositions, is_long_qinghu, is_qinghu
 
 
@@ -27,6 +27,8 @@ class EvaluationContext:
     """Optional event facts needed for non-static fan patterns."""
 
     win_method: WinMethod | None = None
+    winning_tile: Tile | None = None
+    qinghu_discard: Tile | None = None
     gang_just_occurred: bool = False
     last_wall_tile: bool = False
     reported_hu: bool = False
@@ -61,8 +63,10 @@ def evaluate_hand(hand: Hand, context: EvaluationContext | None = None) -> HandE
     context = context or EvaluationContext()
 
     if is_qinghu(hand):
+        if context.win_method is not WinMethod.SELF_DRAW:
+            return HandEvaluation(False, WinningType.NONE, None)
         winning_type = WinningType.LONG_QING if is_long_qinghu(hand) else WinningType.QINGHU
-        fan_result = evaluate_qinghu_fans(hand)
+        fan_result = evaluate_qinghu_fans(hand, context.qinghu_discard)
         if _is_one_suit(hand):
             fan_result = _append_fans(fan_result, Fan.QING_YI_SE)
         return HandEvaluation(True, winning_type, _append_event_fans(fan_result, context))
@@ -76,13 +80,16 @@ def evaluate_hand(hand: Hand, context: EvaluationContext | None = None) -> HandE
         for decomposition in decompositions
     )
     fan_result, decomposition = max(candidates, key=lambda item: item[0].total_fan)
-    if context.win_method is WinMethod.SELF_DRAW:
+    if context.winning_tile is not None and context.winning_tile.rank == 5:
         qia_count = _count_456_melds(decomposition)
         fan_result = _append_fans(fan_result, *(Fan.QIA_456 for _ in range(qia_count)))
+    fan_result = _append_event_fans(fan_result, context)
+    if fan_result.total_fan == 0:
+        return HandEvaluation(False, WinningType.NONE, None)
     return HandEvaluation(
         True,
         WinningType.STANDARD,
-        _append_event_fans(fan_result, context),
+        fan_result,
         decomposition,
     )
 

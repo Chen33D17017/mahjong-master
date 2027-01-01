@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from mahjong.ui_adapter import evaluate_payload
+from mahjong.ui_adapter import analyze_payload, evaluate_payload
 from mahjong.vision.mad4mahjong import Mad4MahjongDetector
 from mahjong.vision.upload import extract_image_upload
 
@@ -59,7 +59,7 @@ class UIRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         route = urlparse(self.path).path
-        if route not in {"/api/evaluate", "/api/vision"}:
+        if route not in {"/api/evaluate", "/api/analyze", "/api/vision"}:
             self.send_error(404)
             return
         if route == "/api/vision":
@@ -68,7 +68,8 @@ class UIRequestHandler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             payload = json.loads(self.rfile.read(length))
-            response = {"ok": True, "result": evaluate_payload(payload)}
+            result = analyze_payload(payload) if route == "/api/analyze" else evaluate_payload(payload)
+            response = {"ok": True, "result": result}
             status = 200
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             response = {"ok": False, "error": str(error)}
