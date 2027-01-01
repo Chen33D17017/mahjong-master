@@ -6,6 +6,7 @@ from typing import Any
 from .hands import Hand, Meld, MeldType
 from .analysis import analyze_snapshot
 from .gang_analysis import analyze_gang_snapshot
+from .recommendation import recommend_snapshot
 from .snapshot import BoardSnapshot, SnapshotEvent, evaluate_snapshot
 from .tiles import Suit, Tile
 from .patterns import FAN_NAMES, FAN_VALUES
@@ -139,6 +140,57 @@ def analyze_gang_payload(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
         }
         for analysis in analyze_gang_snapshot(snapshot)
     ]
+
+
+def recommend_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Serialize M2-C ranked discard and gang recommendations."""
+
+    result = recommend_snapshot(snapshot_from_payload(payload))
+
+    def discard_item(item: Any) -> dict[str, Any]:
+        analysis = item.analysis
+        return {
+            "discard": _tile_to_payload(analysis.discarded_tile),
+            "is_tenpai": analysis.is_tenpai,
+            "effective_kind_count": analysis.effective_kind_count,
+            "total_remaining_count": analysis.total_remaining_count,
+            "winning_remaining_count": item.winning_remaining_count,
+            "max_fan": item.max_fan,
+            "max_fan_names": list(item.max_fan_names),
+            "reason": item.reason,
+            "effective_tiles": [
+                {
+                    "tile": _tile_to_payload(draw.tile),
+                    "remaining_count": draw.remaining_count,
+                    "total_fan": draw.evaluation.total_fan,
+                    "fans": [FAN_NAMES[fan] for fan in draw.evaluation.fans],
+                }
+                for draw in analysis.effective_draws
+            ],
+        }
+
+    def gang_item(item: Any) -> dict[str, Any]:
+        analysis = item.analysis
+        return {
+            "gang": {
+                "suit": analysis.candidate.tile.suit.value,
+                "rank": analysis.candidate.tile.rank,
+                "kind": analysis.candidate.kind,
+            },
+            "total_remaining_count": analysis.total_remaining_count,
+            "winning_replacement_count": len(analysis.winning_replacements),
+            "winning_remaining_count": item.winning_remaining_count,
+            "max_fan": item.max_fan,
+            "max_fan_names": list(item.max_fan_names),
+            "reason": item.reason,
+        }
+
+    return {
+        "best_discard": discard_item(result.best_discard) if result.best_discard else None,
+        "discard_options": [discard_item(item) for item in result.discard_options],
+        "best_gang": gang_item(result.best_gang) if result.best_gang else None,
+        "gang_options": [gang_item(item) for item in result.gang_options],
+    }
 
 
 def _tile_from_payload(payload: Mapping[str, Any]) -> Tile:

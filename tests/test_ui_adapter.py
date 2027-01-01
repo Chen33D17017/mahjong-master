@@ -1,4 +1,4 @@
-from mahjong.ui_adapter import analyze_gang_payload, analyze_payload, evaluate_payload, snapshot_from_payload
+from mahjong.ui_adapter import analyze_gang_payload, analyze_payload, evaluate_payload, recommend_payload, snapshot_from_payload
 from mahjong.tiles import Suit, Tile
 
 
@@ -151,3 +151,27 @@ def test_ui_payload_serializes_m2b_gang_replacement_draws() -> None:
         for draw in winning
     } == {("tiao", 1), ("tiao", 4)}
     assert all(any(fan["name"] == "杠上花" for fan in draw["fans"]) for draw in winning)
+
+
+def test_ui_payload_recommends_best_discard_with_explainable_metrics() -> None:
+    payload = {
+        "hand": [
+            {"suit": "tong", "rank": 1}, {"suit": "tong", "rank": 2},
+            {"suit": "tong", "rank": 3}, {"suit": "tiao", "rank": 2},
+            {"suit": "tiao", "rank": 3}, {"suit": "tiao", "rank": 7},
+            {"suit": "tiao", "rank": 7}, {"suit": "tong", "rank": 9},
+        ],
+        "own_melds": [{"kind": "kong", "tiles": [{"suit": "tong", "rank": 8}] * 4}],
+        "discards": [{"suit": "tiao", "rank": 1}] * 3 + [{"suit": "tiao", "rank": 4}],
+    }
+
+    result = recommend_payload(payload)
+
+    assert result["best_discard"]["discard"] == {"suit": "tong", "rank": 9}
+    assert result["best_discard"]["is_tenpai"]
+    assert result["best_discard"]["total_remaining_count"] == 4
+    assert [draw["tile"] for draw in result["best_discard"]["effective_tiles"]] == [
+        {"suit": "tiao", "rank": 1},
+        {"suit": "tiao", "rank": 4},
+    ]
+    assert result["gang_options"] == []
