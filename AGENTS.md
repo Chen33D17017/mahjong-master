@@ -10,6 +10,7 @@ Keep the following documents distinct:
 - `docs/RULES_SPEC.md`: confirmed rules used for implementation.
 - `docs/chongzhou-duankagou-qinghu-rules.md`: detailed Qinghu reference.
 - `docs/ROADMAP.md`: milestone status and next work.
+- `docs/TODO.md`: cross-milestone engineering tasks and follow-up work.
 
 If a code change exposes an ambiguity in the rules, stop and record it in the relevant documentation before inventing behavior. Do not silently change the rules engine to match an assumption.
 
