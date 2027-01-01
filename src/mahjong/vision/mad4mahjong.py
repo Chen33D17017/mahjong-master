@@ -54,6 +54,9 @@ class Mad4MahjongDetector:
             device="cpu",
             verbose=False,
         )[0]
+        original_shape = getattr(result, "orig_shape", None)
+        image_height = int(original_shape[0]) if original_shape else None
+        image_width = int(original_shape[1]) if original_shape else None
         obb = getattr(result, "obb", None)
         if obb is None:
             raise RuntimeError("the selected model returned no oriented detections")
@@ -79,6 +82,8 @@ class Mad4MahjongDetector:
             detections=tuple(detections),
             model_name=self.model_name,
             confidence_threshold=confidence,
+            image_width=image_width,
+            image_height=image_height,
         )
 
 

@@ -48,6 +48,8 @@ class DetectionResult:
     detections: tuple[TileDetection, ...]
     model_name: str
     confidence_threshold: float
+    image_width: int | None = None
+    image_height: int | None = None
 
     @property
     def supported(self) -> tuple[TileDetection, ...]:
@@ -58,13 +60,34 @@ class DetectionResult:
         return tuple(item for item in self.detections if not item.supported)
 
     def to_dict(self) -> dict[str, Any]:
+        from .regions import classify_region, infer_hand_candidate
+
+        hand_candidate = (
+            infer_hand_candidate(
+                self.detections, self.image_width, self.image_height
+            )
+            if self.image_width and self.image_height
+            else None
+        )
+        detection_dicts = [item.to_dict() for item in self.detections]
+        if self.image_width and self.image_height:
+            for item, data in zip(self.detections, detection_dicts, strict=True):
+                data["region"] = classify_region(
+                    item, self.image_width, self.image_height
+                )
         return {
             "image_path": self.image_path,
             "model_name": self.model_name,
             "confidence_threshold": self.confidence_threshold,
-            "detections": [item.to_dict() for item in self.detections],
+            "image_width": self.image_width,
+            "image_height": self.image_height,
+            "detections": detection_dicts,
             "supported_count": len(self.supported),
             "unsupported_count": len(self.unsupported),
+            "inferred_hand_indices": list(hand_candidate.indices)
+            if hand_candidate
+            else [],
+            "inferred_hand_score": hand_candidate.score if hand_candidate else 0.0,
         }
 
 
