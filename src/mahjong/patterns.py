@@ -1,0 +1,109 @@
+"""Fan patterns that can be determined from a completed hand."""
+
+from dataclasses import dataclass
+from enum import Enum
+from typing import Iterable
+
+from .hands import Hand, MeldType
+from .tiles import Tile, counts_from_tiles, tile_from_id
+from .winning import StandardDecomposition, find_standard_decompositions, is_qinghu, is_long_qinghu
+
+
+class Fan(str, Enum):
+    PING_HU = "ping_hu"
+    DUANYAOJIU = "duanyaojiu"
+    DUI_DUI_HU = "dui_dui_hu"
+    GEN = "gen"
+    QIANG_GANG_HU = "qiang_gang_hu"
+    GANG_SHANG_PAO = "gang_shang_pao"
+    GANG_SHANG_HUA = "gang_shang_hua"
+    HAI_DI_LAO_YUE = "hai_di_lao_yue"
+    JIN_GOU_DIAO = "jin_gou_diao"
+    QING_YI_SE = "qing_yi_se"
+    JIANG_DUI = "jiang_dui"
+    QING_HU = "qing_hu"
+    LONG_QING = "long_qing"
+    BAO_HU = "bao_hu"
+
+
+FAN_VALUES: dict[Fan, int] = {
+    Fan.PING_HU: 0,
+    Fan.DUANYAOJIU: 1,
+    Fan.DUI_DUI_HU: 1,
+    Fan.GEN: 1,
+    Fan.GANG_SHANG_PAO: 1,
+    Fan.GANG_SHANG_HUA: 2,
+    Fan.QIANG_GANG_HU: 1,
+    Fan.HAI_DI_LAO_YUE: 1,
+    Fan.JIN_GOU_DIAO: 0,
+    Fan.QING_YI_SE: 2,
+    Fan.JIANG_DUI: 2,
+    Fan.QING_HU: 2,
+    Fan.LONG_QING: 3,
+    Fan.BAO_HU: 2,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class FanResult:
+    fans: tuple[Fan, ...]
+
+    @property
+    def total_fan(self) -> int:
+        return sum(FAN_VALUES[fan] for fan in self.fans)
+
+    @property
+    def fan_values(self) -> dict[Fan, int]:
+        return {fan: FAN_VALUES[fan] for fan in self.fans}
+
+
+def evaluate_standard_fans(hand: Hand, decomposition: StandardDecomposition | None = None) -> FanResult:
+    decompositions = find_standard_decompositions(hand)
+    if decomposition is None:
+        if not decompositions:
+            raise ValueError("hand is not a standard winning hand")
+        decomposition = decompositions[0]
+    elif decomposition not in decompositions:
+        raise ValueError("decomposition does not match the hand")
+
+    all_tiles = _all_physical_tiles(hand)
+    counts = counts_from_tiles(all_tiles)
+    fans: list[Fan] = []
+
+    if all(tile.rank not in (1, 9) for tile in all_tiles):
+        fans.append(Fan.DUANYAOJIU)
+
+    if _is_all_pungs(decomposition):
+        fans.append(Fan.DUI_DUI_HU)
+        if all(tile.rank in (2, 5, 8) for tile in all_tiles):
+            fans.append(Fan.JIANG_DUI)
+
+    root_count = sum(count // 4 for count in counts)
+    fans.extend([Fan.GEN] * root_count)
+
+    if len({tile.suit for tile in all_tiles}) == 1:
+        fans.append(Fan.QING_YI_SE)
+
+    if not fans:
+        fans.append(Fan.PING_HU)
+    return FanResult(tuple(fans))
+
+
+def evaluate_qinghu_fans(hand: Hand | Iterable[Tile]) -> FanResult:
+    if not is_qinghu(hand):
+        raise ValueError("hand is not a Qinghu hand")
+    if is_long_qinghu(hand):
+        return FanResult((Fan.LONG_QING,))
+    return FanResult((Fan.QING_HU,))
+
+
+def _all_physical_tiles(hand: Hand) -> tuple[Tile, ...]:
+    concealed = tuple(tile for index, count in enumerate(hand.concealed) for tile in [tile_from_id(index)] * count)
+    exposed = tuple(tile for meld in hand.melds for tile in meld.tiles)
+    return concealed + exposed
+
+
+def _is_all_pungs(decomposition: StandardDecomposition) -> bool:
+    if any(meld.tiles[0] != meld.tiles[-1] for meld in decomposition.melds):
+        return False
+    return all(meld.kind is not MeldType.CHOW for meld in decomposition.exposed_melds)
