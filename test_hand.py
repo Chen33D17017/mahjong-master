@@ -53,6 +53,18 @@ def parse_tiles(text: str) -> list[Tile]:
     return tiles
 
 
+def parse_python_tiles(text: str) -> list[Tile]:
+    """Parse the Python-style Tile/Suit list used in the API documentation."""
+
+    matches = re.findall(r"Tile\(Suit\.(TONG|TIAO),\s*([1-9])\)", text)
+    if not matches:
+        raise ValueError("找不到 Tile(Suit.TONG/TIAO, rank) 牌面")
+    return [
+        Tile(Suit[suit_name], int(rank))
+        for suit_name, rank in matches
+    ]
+
+
 def ask_yes_no(question: str) -> bool:
     answer = input(f"{question}（y/N）：").strip().lower()
     return answer in {"y", "yes", "是", "有"}
@@ -61,12 +73,22 @@ def ask_yes_no(question: str) -> bool:
 def main() -> None:
     print("崇州斷掐勾麻將｜單手牌胡牌與番數判定")
     print("牌面範例：222筒 555筒 888條 88筒")
-    print("也可以輸入：222m 555m 888t 88m")
+    print("也可以貼上 docs 裡的 Python Tile 清單；貼完後輸入空白行。")
     print()
 
     try:
-        hand_text = input("請輸入手牌：").strip()
-        hand = Hand.from_tiles(parse_tiles(hand_text))
+        first_line = input("請輸入手牌：").strip()
+        if first_line.startswith("tiles") or "Tile(" in first_line:
+            lines = [first_line]
+            while True:
+                line = input()
+                if not line.strip():
+                    break
+                lines.append(line)
+            tiles = parse_python_tiles("\n".join(lines))
+        else:
+            tiles = parse_tiles(first_line)
+        hand = Hand.from_tiles(tiles)
     except (ValueError, EOFError) as error:
         print(f"輸入錯誤：{error}")
         return
