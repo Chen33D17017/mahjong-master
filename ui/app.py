@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from mahjong.ui_adapter import analyze_payload, evaluate_payload
+from mahjong.ui_adapter import analyze_gang_payload, analyze_payload, evaluate_payload
 from mahjong.vision.mad4mahjong import Mad4MahjongDetector
 from mahjong.vision.upload import extract_image_upload
 
@@ -40,10 +40,18 @@ class UIRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self) -> None:  # noqa: N802
+        if urlparse(self.path).path == "/static/board_editor.js":
+            content = (UI_ROOT / "static" / "board_editor.js").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+            return
         pages = {
             "/": "index.html",
             "/index.html": "index.html",
-            "/m2a": "m2a.html",
+            "/m2b": "m2b.html",
             "/m1-samples": "m1_samples.html",
         }
         page = pages.get(urlparse(self.path).path)
@@ -59,7 +67,7 @@ class UIRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         route = urlparse(self.path).path
-        if route not in {"/api/evaluate", "/api/analyze", "/api/vision"}:
+        if route not in {"/api/evaluate", "/api/analyze", "/api/gang-analyze", "/api/vision"}:
             self.send_error(404)
             return
         if route == "/api/vision":
@@ -68,7 +76,12 @@ class UIRequestHandler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             payload = json.loads(self.rfile.read(length))
-            result = analyze_payload(payload) if route == "/api/analyze" else evaluate_payload(payload)
+            if route == "/api/analyze":
+                result = analyze_payload(payload)
+            elif route == "/api/gang-analyze":
+                result = analyze_gang_payload(payload)
+            else:
+                result = evaluate_payload(payload)
             response = {"ok": True, "result": result}
             status = 200
         except (ValueError, TypeError, json.JSONDecodeError) as error:

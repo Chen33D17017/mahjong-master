@@ -5,6 +5,7 @@ from typing import Any
 
 from .hands import Hand, Meld, MeldType
 from .analysis import analyze_snapshot
+from .gang_analysis import analyze_gang_snapshot
 from .snapshot import BoardSnapshot, SnapshotEvent, evaluate_snapshot
 from .tiles import Suit, Tile
 from .patterns import FAN_NAMES, FAN_VALUES
@@ -90,6 +91,53 @@ def analyze_payload(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
             ],
         }
         for result in analyze_snapshot(snapshot)
+    ]
+
+
+def analyze_gang_payload(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Serialize M2-B gang and replacement-draw analysis for the UI."""
+
+    snapshot = snapshot_from_payload(payload)
+    return [
+        {
+            "gang": {
+                "suit": analysis.candidate.tile.suit.value,
+                "rank": analysis.candidate.tile.rank,
+                "kind": analysis.candidate.kind,
+            },
+            "total_remaining_count": analysis.total_remaining_count,
+            "winning_replacement_count": len(analysis.winning_replacements),
+            "replacement_draws": [
+                {
+                    "tile": _tile_to_payload(item.tile),
+                    "remaining_count": item.remaining_count,
+                    "is_win": item.evaluation.is_win,
+                    "winning_type": item.evaluation.winning_type.value,
+                    "total_fan": item.evaluation.total_fan,
+                    "fans": [
+                        {"name": FAN_NAMES[fan], "value": FAN_VALUES[fan]}
+                        for fan in item.evaluation.fans
+                    ],
+                    "next_discards": [
+                        {
+                            "discard": _tile_to_payload(discard.discarded_tile),
+                            "is_tenpai": discard.is_tenpai,
+                            "total_remaining_count": discard.total_remaining_count,
+                            "effective_draws": [
+                                {
+                                    "tile": _tile_to_payload(draw.tile),
+                                    "remaining_count": draw.remaining_count,
+                                }
+                                for draw in discard.effective_draws
+                            ],
+                        }
+                        for discard in item.next_discards
+                    ],
+                }
+                for item in analysis.replacements
+            ],
+        }
+        for analysis in analyze_gang_snapshot(snapshot)
     ]
 
 
