@@ -19,9 +19,7 @@ def test_snapshot_evaluates_hand_with_an_exposed_pung() -> None:
 
     result = evaluate_snapshot(BoardSnapshot(hand))
 
-    assert result.is_win
-    assert result.decomposition is not None
-    assert result.decomposition.exposed_melds == (pung,)
+    assert not result.is_win
 
 
 def test_snapshot_evaluates_hand_with_an_exposed_kong() -> None:
@@ -66,7 +64,11 @@ def test_snapshot_translates_last_event_to_evaluation_context() -> None:
         t(Suit.TONG, 8), t(Suit.TONG, 8), t(Suit.TONG, 8),
         t(Suit.TIAO, 7), t(Suit.TIAO, 7),
     ])
-    snapshot = BoardSnapshot(hand, last_event=SnapshotEvent.SELF_DRAW)
+    snapshot = BoardSnapshot(
+        hand,
+        last_event=SnapshotEvent.SELF_DRAW,
+        winning_tile=t(Suit.TIAO, 5),
+    )
 
     result = evaluate_snapshot(snapshot)
 

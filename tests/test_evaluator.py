@@ -76,12 +76,35 @@ def test_self_draw_adds_one_fan_for_each_456_meld() -> None:
         t(Suit.TONG, 8), t(Suit.TONG, 8), t(Suit.TONG, 8),
         t(Suit.TIAO, 7), t(Suit.TIAO, 7),
     ])
-    self_draw = evaluate_hand(hand, EvaluationContext(win_method=WinMethod.SELF_DRAW))
-    discard = evaluate_hand(hand, EvaluationContext(win_method=WinMethod.DISCARD))
+    self_draw = evaluate_hand(
+        hand,
+        EvaluationContext(win_method=WinMethod.SELF_DRAW, winning_tile=t(Suit.TIAO, 5)),
+    )
+    discard = evaluate_hand(
+        hand,
+        EvaluationContext(win_method=WinMethod.DISCARD, winning_tile=t(Suit.TIAO, 5)),
+    )
 
     assert self_draw.fans.count(Fan.QIA_456) == 1
     assert self_draw.total_fan == 2
-    assert Fan.QIA_456 not in discard.fans
+    assert Fan.QIA_456 in discard.fans
+
+
+def test_zero_fan_point_discard_is_not_a_win() -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 1), t(Suit.TONG, 2), t(Suit.TONG, 3),
+        t(Suit.TONG, 4), t(Suit.TONG, 5), t(Suit.TONG, 6),
+        t(Suit.TIAO, 7), t(Suit.TIAO, 8), t(Suit.TIAO, 9),
+        t(Suit.TIAO, 1), t(Suit.TIAO, 1),
+    ])
+
+    result = evaluate_hand(
+        hand,
+        EvaluationContext(win_method=WinMethod.DISCARD, winning_tile=t(Suit.TIAO, 1)),
+    )
+
+    assert not result.is_win
+    assert result.fans == ()
 
 
 @pytest.mark.parametrize(
@@ -103,15 +126,35 @@ def test_each_event_context_adds_its_matching_fan(context: EvaluationContext, ex
     assert expected in evaluate_hand(hand, context).fans
 
 
-def test_zero_fan_self_draw_is_a_settlement_concern() -> None:
+def test_zero_fan_self_draw_is_not_a_win() -> None:
     hand = Hand.from_tiles([
         t(Suit.TONG, 1), t(Suit.TONG, 2), t(Suit.TONG, 3),
         t(Suit.TONG, 7), t(Suit.TONG, 8), t(Suit.TONG, 9),
         t(Suit.TIAO, 1), t(Suit.TIAO, 2), t(Suit.TIAO, 3),
         t(Suit.TIAO, 6), t(Suit.TIAO, 6),
     ])
-    result = evaluate_hand(hand, EvaluationContext(win_method=WinMethod.SELF_DRAW))
-    assert result.is_win
+    result = evaluate_hand(
+        hand,
+        EvaluationContext(win_method=WinMethod.SELF_DRAW, winning_tile=t(Suit.TIAO, 6)),
+    )
+    assert not result.is_win
     assert result.total_fan == 0
-    # Evaluation reports the hand; settlement enforces the 0-fan self-draw ban.
-    assert Fan.PING_HU in result.fans
+    assert result.fans == ()
+
+
+def test_qinghu_discard_can_add_duanyaojiu() -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 2), t(Suit.TONG, 2), t(Suit.TONG, 2), t(Suit.TONG, 2),
+        t(Suit.TONG, 4), t(Suit.TONG, 4),
+        t(Suit.TIAO, 6), t(Suit.TIAO, 6), t(Suit.TIAO, 7), t(Suit.TIAO, 7),
+        t(Suit.TIAO, 9),
+    ])
+
+    result = evaluate_hand(
+        hand,
+        EvaluationContext(win_method=WinMethod.SELF_DRAW, qinghu_discard=t(Suit.TIAO, 9)),
+    )
+
+    assert result.is_win
+    assert {Fan.LONG_QING, Fan.DUANYAOJIU} <= set(result.fans)
+    assert result.total_fan == 4

@@ -6,7 +6,13 @@ from typing import Iterable
 
 from .hands import Hand, MeldType
 from .tiles import Tile, counts_from_tiles, tile_from_id
-from .winning import StandardDecomposition, find_standard_decompositions, is_qinghu, is_long_qinghu
+from .winning import (
+    StandardDecomposition,
+    find_standard_decompositions,
+    is_qinghu,
+    is_long_qinghu,
+    qinghu_discards,
+)
 
 
 class Fan(str, Enum):
@@ -104,10 +110,23 @@ def evaluate_standard_fans(hand: Hand, decomposition: StandardDecomposition | No
     return FanResult(tuple(fans))
 
 
-def evaluate_qinghu_fans(hand: Hand | Iterable[Tile]) -> FanResult:
-    if not is_qinghu(hand):
+def evaluate_qinghu_fans(
+    hand: Hand | Iterable[Tile],
+    qinghu_discard: Tile | None = None,
+) -> FanResult:
+    normalized = hand if isinstance(hand, Hand) else tuple(hand)
+    if not is_qinghu(normalized):
         raise ValueError("hand is not a Qinghu hand")
-    if is_long_qinghu(hand):
+    tiles = tuple(_all_physical_tiles(normalized)) if isinstance(normalized, Hand) else normalized
+    if qinghu_discard is not None:
+        if qinghu_discard not in qinghu_discards(tiles):
+            raise ValueError("qinghu_discard must leave five pairs")
+        remaining = list(tiles)
+        remaining.remove(qinghu_discard)
+        if all(tile.rank not in (1, 9) for tile in remaining):
+            base = Fan.LONG_QING if is_long_qinghu(tiles) else Fan.QING_HU
+            return FanResult((base, Fan.DUANYAOJIU))
+    if is_long_qinghu(normalized):
         return FanResult((Fan.LONG_QING,))
     return FanResult((Fan.QING_HU,))
 

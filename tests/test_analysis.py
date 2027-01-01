@@ -14,11 +14,10 @@ def two_sided_snapshot(*, visible_discards: tuple[Tile, ...] = ()) -> BoardSnaps
     return BoardSnapshot(
         Hand.from_tiles([
             t(Suit.TONG, 1), t(Suit.TONG, 2), t(Suit.TONG, 3),
-            t(Suit.TONG, 4), t(Suit.TONG, 5), t(Suit.TONG, 6),
             t(Suit.TIAO, 2), t(Suit.TIAO, 3),
             t(Suit.TIAO, 7), t(Suit.TIAO, 7),
             t(Suit.TONG, 9),
-        ]),
+        ], [Meld(MeldType.KONG, (t(Suit.TONG, 8),) * 4)]),
         visible_discards=visible_discards,
     )
 
@@ -30,8 +29,8 @@ def test_analyze_discard_finds_two_sided_wait_and_counts_tiles() -> None:
     assert result.effective_kind_count == 2
     assert result.total_remaining_count == 8
     assert [(draw.tile, draw.remaining_count) for draw in result.effective_draws] == [
-        (t(Suit.TIAO, 1), 4),
-        (t(Suit.TIAO, 4), 4),
+            (t(Suit.TIAO, 1), 4),
+            (t(Suit.TIAO, 4), 4),
     ]
     assert all(draw.evaluation.is_win for draw in result.effective_draws)
 
@@ -55,7 +54,7 @@ def test_visible_discards_reduce_effective_tile_counts() -> None:
 def test_analyze_snapshot_returns_each_distinct_discard_and_prioritizes_tenpai() -> None:
     analyses = analyze_snapshot(two_sided_snapshot())
 
-    assert len(analyses) == 10
+    assert len(analyses) == 7
     assert analyses[0].discarded_tile == t(Suit.TONG, 9)
     assert analyses[0].is_tenpai
     assert all(len({draw.tile for draw in result.effective_draws}) == result.effective_kind_count for result in analyses)

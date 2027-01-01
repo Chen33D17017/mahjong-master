@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .evaluator import EvaluationContext, HandEvaluation, evaluate_hand
 from .hands import Hand
@@ -98,7 +98,7 @@ def analyze_discard(
             continue
         drawn_tile = tile_from_id(tile_id)
         after_draw = _add_one(after_discard, drawn_tile)
-        evaluation = evaluate_hand(after_draw, context)
+        evaluation = evaluate_hand(after_draw, replace(context, winning_tile=drawn_tile))
         if evaluation.is_win:
             effective_draws.append(
                 EffectiveDraw(drawn_tile, remaining_count, evaluation)

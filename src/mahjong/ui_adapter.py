@@ -30,6 +30,11 @@ def snapshot_from_payload(payload: Mapping[str, Any]) -> BoardSnapshot:
             if payload.get("winning_tile") is not None
             else None
         ),
+        qinghu_discard=(
+            _tile_from_payload(payload["qinghu_discard"])
+            if payload.get("qinghu_discard") is not None
+            else None
+        ),
         gang_just_occurred=bool(payload.get("gang_just_occurred", False)),
         last_wall_tile=bool(payload.get("last_wall_tile", False)),
         reported_hu=bool(payload.get("reported_hu", False)),
@@ -44,6 +49,7 @@ def evaluate_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
         "winning_type": result.winning_type.value,
         "win_method": snapshot.evaluation_context.win_method.value if snapshot.evaluation_context.win_method else None,
         "winning_tile": _tile_to_payload(snapshot.winning_tile),
+        "qinghu_discard": _tile_to_payload(snapshot.qinghu_discard),
         "total_fan": result.total_fan,
         "fans": [
             {"name": FAN_NAMES[fan], "value": FAN_VALUES[fan]}

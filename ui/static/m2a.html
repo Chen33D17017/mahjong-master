@@ -16,10 +16,10 @@
 </main><script>
 const S={tong:'筒',tiao:'條'}, key=(s,r)=>`${s}-${r}`, label=(s,r)=>`${S[s]}${r}`, make=(s,r)=>({id:`${s}-${r}-${Math.random().toString(36).slice(2,8)}`,suit:s,rank:r}), tiles=(...items)=>items.flatMap(([s,r,n=1])=>Array.from({length:n},()=>make(s,r)));
 const presets={
- 'two-sided':{name:'M2-A-兩面聽',hand:tiles(['tong',1],['tong',2],['tong',3],['tong',4],['tong',5],['tong',6],['tiao',2],['tiao',3],['tiao',7,2],['tong',9]),discard:{suit:'tong',rank:9},draws:[['tiao',1,4],['tiao',4,4]],notes:'打筒9後，條1或條4可完成條123或條234。'},
- edge:{name:'M2-A-邊張',hand:tiles(['tong',1],['tong',2],['tong',3],['tong',4],['tong',5],['tong',6],['tiao',1],['tiao',2],['tiao',7,2],['tong',9]),discard:{suit:'tong',rank:9},draws:[['tiao',3,4]],notes:'打筒9後只等待條3完成條123。'},
- 'pair-wait':{name:'M2-A-單釣將',hand:tiles(['tong',1],['tong',2],['tong',3],['tong',4],['tong',5],['tong',6],['tiao',7],['tiao',8],['tiao',9],['tiao',5],['tong',9]),discard:{suit:'tong',rank:9},draws:[['tiao',5,3]],notes:'打筒9後等待另一張條5組成將。'},
- 'visible-count':{name:'M2-A-可見牌剩餘數',hand:tiles(['tong',1],['tong',2],['tong',3],['tong',4],['tong',5],['tong',6],['tiao',2],['tiao',3],['tiao',7,2],['tong',9]),discards:tiles(['tiao',1,3],['tiao',4]),discard:{suit:'tong',rank:9},draws:[['tiao',1,1],['tiao',4,3]],notes:'條1 已見三張、條4 已見一張。'}
+ 'two-sided':{name:'M2-A-兩面聽（清一色）',hand:tiles(['tong',1],['tong',2],['tong',3],['tong',4],['tong',5],['tong',6],['tong',2],['tong',3],['tong',7,2],['tong',9]),discard:{suit:'tong',rank:9},draws:[['tong',1,4],['tong',4,4]],notes:'打筒9後，筒1或筒4可完成牌型；清一色確保至少有番。'},
+ edge:{name:'M2-A-邊張（清一色）',hand:tiles(['tong',1],['tong',2],['tong',3],['tong',4],['tong',5],['tong',6],['tong',1],['tong',2],['tong',7,2],['tong',9]),discard:{suit:'tong',rank:9},draws:[['tong',3,4]],notes:'打筒9後等待筒3；清一色確保至少有番。'},
+ 'pair-wait':{name:'M2-A-單釣將（清一色）',hand:tiles(['tong',1],['tong',2],['tong',3],['tong',4],['tong',5],['tong',6],['tong',7],['tong',8],['tong',9],['tong',5],['tong',9]),discard:{suit:'tong',rank:9},draws:[['tong',5,3]],notes:'打筒9後等待另一張筒5組成將。'},
+ 'visible-count':{name:'M2-A-可見牌剩餘數（清一色）',hand:tiles(['tong',1],['tong',2],['tong',3],['tong',4],['tong',5],['tong',6],['tong',2],['tong',3],['tong',7,2],['tong',9]),discards:tiles(['tong',1,3],['tong',4]),discard:{suit:'tong',rank:9},draws:[['tong',1,1],['tong',4,3]],notes:'筒1 已見三張、筒4 已見一張。'}
 };
 const state={hand:[],discards:[],selected:new Set(),discard:null,draws:new Map()};const storage='mahjong-m2a-annotations-v1';
 function reset(){state.hand=[];state.discards=[];state.selected.clear();state.discard=null;state.draws.clear();}

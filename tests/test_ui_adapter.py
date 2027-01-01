@@ -43,6 +43,7 @@ def test_ui_payload_returns_chinese_name_for_qia_456() -> None:
             {"suit": "tiao", "rank": 7}, {"suit": "tiao", "rank": 7},
         ],
         "last_event": "self_draw",
+        "winning_tile": {"suit": "tiao", "rank": 5},
     }
     result = evaluate_payload(payload)
     assert "456掐" in {fan["name"] for fan in result["fans"]}
@@ -66,15 +67,33 @@ def test_ui_payload_preserves_win_method_and_winning_tile() -> None:
     assert result["winning_tile"] == {"suit": "tiao", "rank": 1}
 
 
+def test_ui_payload_evaluates_qinghu_discard_fan() -> None:
+    result = evaluate_payload({
+        "hand": [
+            {"suit": "tong", "rank": 2}, {"suit": "tong", "rank": 2},
+            {"suit": "tong", "rank": 2}, {"suit": "tong", "rank": 2},
+            {"suit": "tong", "rank": 4}, {"suit": "tong", "rank": 4},
+            {"suit": "tiao", "rank": 6}, {"suit": "tiao", "rank": 6},
+            {"suit": "tong", "rank": 7}, {"suit": "tong", "rank": 7},
+            {"suit": "tiao", "rank": 9},
+        ],
+        "last_event": "self_draw",
+        "qinghu_discard": {"suit": "tiao", "rank": 9},
+    })
+
+    assert result["total_fan"] == 4
+    assert {fan["name"] for fan in result["fans"]} == {"龍請", "斷幺九"}
+
+
 def test_ui_payload_serializes_m2a_effective_draws() -> None:
     payload = {
         "hand": [
             {"suit": "tong", "rank": 1}, {"suit": "tong", "rank": 2}, {"suit": "tong", "rank": 3},
-            {"suit": "tong", "rank": 4}, {"suit": "tong", "rank": 5}, {"suit": "tong", "rank": 6},
             {"suit": "tiao", "rank": 2}, {"suit": "tiao", "rank": 3},
             {"suit": "tiao", "rank": 7}, {"suit": "tiao", "rank": 7},
             {"suit": "tong", "rank": 9},
         ],
+        "own_melds": [{"kind": "kong", "tiles": [{"suit": "tong", "rank": 8}] * 4}],
         "discards": [{"suit": "tiao", "rank": 1}] * 3 + [{"suit": "tiao", "rank": 4}],
     }
 
