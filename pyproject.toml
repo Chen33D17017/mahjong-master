@@ -6,6 +6,12 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
 
+[project.optional-dependencies]
+vision = [
+  "huggingface-hub>=0.24",
+  "ultralytics>=8.3",
+]
+
 [dependency-groups]
 dev = [
   "pytest>=8.0",
