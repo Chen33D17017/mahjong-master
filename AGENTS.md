@@ -35,6 +35,7 @@ If a code change exposes an ambiguity in the rules, stop and record it in the re
 - Keep tile mechanics, winning detection, scoring, and game-state transitions in separate modules.
 - Make rule decisions explicit and testable; avoid embedding scoring constants in unrelated code.
 - Return explainable results where practical, because later recommendations must tell the user why a discard was selected.
+- Keep the analysis core stateless: prefer immutable snapshots and pure functions over a mandatory game-action state machine. A game-state/replay layer may exist as an adapter, but image/manual analysis should work from the current visible snapshot alone.
 - Add regression tests for every confirmed rule and every bug fix.
 - Run the relevant tests, then the full `uv run pytest`, before declaring a change complete.
 
