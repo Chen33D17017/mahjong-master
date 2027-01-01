@@ -1,4 +1,4 @@
-from mahjong.ui_adapter import analyze_payload, evaluate_payload, snapshot_from_payload
+from mahjong.ui_adapter import analyze_gang_payload, analyze_payload, evaluate_payload, snapshot_from_payload
 from mahjong.tiles import Suit, Tile
 
 
@@ -127,3 +127,27 @@ def test_ui_payload_serializes_m2a_effective_draws() -> None:
         ({"suit": "tiao", "rank": 1}, 1),
         ({"suit": "tiao", "rank": 4}, 3),
     ]
+
+
+def test_ui_payload_serializes_m2b_gang_replacement_draws() -> None:
+    payload = {
+        "hand": [
+            {"suit": "tong", "rank": 8}, {"suit": "tong", "rank": 8},
+            {"suit": "tong", "rank": 8}, {"suit": "tong", "rank": 8},
+            {"suit": "tong", "rank": 1}, {"suit": "tong", "rank": 2},
+            {"suit": "tong", "rank": 3}, {"suit": "tiao", "rank": 2},
+            {"suit": "tiao", "rank": 3}, {"suit": "tiao", "rank": 7},
+            {"suit": "tiao", "rank": 7},
+        ]
+    }
+
+    results = analyze_gang_payload(payload)
+
+    assert len(results) == 1
+    assert results[0]["gang"] == {"suit": "tong", "rank": 8, "kind": "concealed"}
+    winning = [draw for draw in results[0]["replacement_draws"] if draw["is_win"]]
+    assert {
+        (draw["tile"]["suit"], draw["tile"]["rank"])
+        for draw in winning
+    } == {("tiao", 1), ("tiao", 4)}
+    assert all(any(fan["name"] == "杠上花" for fan in draw["fans"]) for draw in winning)

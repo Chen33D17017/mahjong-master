@@ -9,7 +9,7 @@
   </style>
 </head>
 <body><main class="shell">
-  <header><div><h1>M1 胡牌／番數樣本</h1><p>逐手執行目前規則引擎，對照人工預期答案。</p></div><div class="actions"><a href="/"><button type="button">回牌面測試台</button></a><a href="/m2a"><button type="button">M2-A 牌效標注</button></a></div></header>
+  <header><div><h1>M1 胡牌／番數樣本</h1><p>逐手執行目前規則引擎，對照人工預期答案。</p></div><div class="actions"><a href="/"><button type="button">回牌面測試台</button></a><a href="/m2b"><button type="button">M2-B 槓後補牌</button></a></div></header>
   <section class="panel"><div class="toolbar"><label>選擇樣本<select id="case-select"></select></label><button class="primary" id="run">執行目前樣本</button></div><div id="case-view"></div><div class="note"><label>驗收結果<select id="review-status"><option value="pending">尚未確認</option><option value="pass">通過</option><option value="fail">需要修正</option></select></label><label>人工驗收備註<textarea id="note" placeholder="例如：結果符合規則／番數需要確認"></textarea></label><div class="actions"><button class="primary" id="save-review">保存驗收結果</button><button id="export-review">匯出全部驗收 JSON</button></div></div><div id="status" class="status"></div><div id="saved-reviews" class="status"></div></section>
 </main><script>
 const S={tong:'筒',tiao:'條'};
