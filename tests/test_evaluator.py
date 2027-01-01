@@ -1,0 +1,102 @@
+import pytest
+
+from mahjong.evaluator import EvaluationContext, WinningType, evaluate_hand
+from mahjong.hands import Hand
+from mahjong.patterns import Fan
+from mahjong.settlement import WinMethod
+from mahjong.tiles import Suit, Tile
+
+
+def t(suit: Suit, rank: int) -> Tile:
+    return Tile(suit, rank)
+
+
+def test_evaluate_hand_returns_no_win_without_fans() -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 1), t(Suit.TONG, 2), t(Suit.TONG, 3),
+        t(Suit.TONG, 4), t(Suit.TONG, 5), t(Suit.TONG, 6),
+        t(Suit.TONG, 7), t(Suit.TONG, 8), t(Suit.TONG, 9),
+        t(Suit.TIAO, 1), t(Suit.TIAO, 2),
+    ])
+    result = evaluate_hand(hand)
+    assert not result.is_win
+    assert result.winning_type is WinningType.NONE
+    assert result.total_fan == 0
+    assert result.fans == ()
+
+
+def test_evaluate_standard_hand_and_accumulate_static_fans() -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 2), t(Suit.TONG, 2), t(Suit.TONG, 2),
+        t(Suit.TONG, 5), t(Suit.TONG, 5), t(Suit.TONG, 5),
+        t(Suit.TIAO, 8), t(Suit.TIAO, 8), t(Suit.TIAO, 8),
+        t(Suit.TONG, 8), t(Suit.TONG, 8),
+    ])
+    result = evaluate_hand(hand)
+    assert result.is_win
+    assert result.winning_type is WinningType.STANDARD
+    assert {Fan.DUI_DUI_HU, Fan.JIANG_DUI} <= set(result.fans)
+    assert result.total_fan == 4
+
+
+def test_evaluate_qinghu_and_clean_long_qing() -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 2), t(Suit.TONG, 2), t(Suit.TONG, 2), t(Suit.TONG, 2),
+        t(Suit.TONG, 4), t(Suit.TONG, 4), t(Suit.TONG, 6), t(Suit.TONG, 6),
+        t(Suit.TONG, 8), t(Suit.TONG, 8), t(Suit.TONG, 9),
+    ])
+    result = evaluate_hand(hand)
+    assert result.is_win
+    assert result.winning_type is WinningType.LONG_QING
+    assert {Fan.LONG_QING, Fan.QING_YI_SE} <= set(result.fans)
+    assert result.total_fan == 5
+
+
+def test_event_context_adds_only_explicit_event_fans() -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 2), t(Suit.TONG, 2), t(Suit.TONG, 2),
+        t(Suit.TONG, 5), t(Suit.TONG, 5), t(Suit.TONG, 5),
+        t(Suit.TIAO, 8), t(Suit.TIAO, 8), t(Suit.TIAO, 8),
+        t(Suit.TONG, 8), t(Suit.TONG, 8),
+    ])
+    result = evaluate_hand(hand, EvaluationContext(
+        win_method=WinMethod.SELF_DRAW,
+        gang_just_occurred=True,
+        reported_hu=True,
+        last_wall_tile=True,
+    ))
+    assert {Fan.GANG_SHANG_HUA, Fan.BAO_HU, Fan.HAI_DI_LAO_YUE} <= set(result.fans)
+    assert Fan.GANG_SHANG_PAO not in result.fans
+
+
+@pytest.mark.parametrize(
+    ("context", "expected"),
+    [
+        (EvaluationContext(win_method=WinMethod.DISCARD, gang_just_occurred=True), Fan.GANG_SHANG_PAO),
+        (EvaluationContext(win_method=WinMethod.ROB_KONG), Fan.QIANG_GANG_HU),
+        (EvaluationContext(last_wall_tile=True), Fan.HAI_DI_LAO_YUE),
+        (EvaluationContext(reported_hu=True), Fan.BAO_HU),
+    ],
+)
+def test_each_event_context_adds_its_matching_fan(context: EvaluationContext, expected: Fan) -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 1), t(Suit.TONG, 2), t(Suit.TONG, 3),
+        t(Suit.TONG, 7), t(Suit.TONG, 8), t(Suit.TONG, 9),
+        t(Suit.TIAO, 1), t(Suit.TIAO, 2), t(Suit.TIAO, 3),
+        t(Suit.TIAO, 6), t(Suit.TIAO, 6),
+    ])
+    assert expected in evaluate_hand(hand, context).fans
+
+
+def test_zero_fan_self_draw_is_a_settlement_concern() -> None:
+    hand = Hand.from_tiles([
+        t(Suit.TONG, 1), t(Suit.TONG, 2), t(Suit.TONG, 3),
+        t(Suit.TONG, 7), t(Suit.TONG, 8), t(Suit.TONG, 9),
+        t(Suit.TIAO, 1), t(Suit.TIAO, 2), t(Suit.TIAO, 3),
+        t(Suit.TIAO, 6), t(Suit.TIAO, 6),
+    ])
+    result = evaluate_hand(hand, EvaluationContext(win_method=WinMethod.SELF_DRAW))
+    assert result.is_win
+    assert result.total_fan == 0
+    # Evaluation reports the hand; settlement enforces the 0-fan self-draw ban.
+    assert Fan.PING_HU in result.fans
