@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>崇州麻將｜牌面測試台</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101820; --panel:#17232e; --panel-2:#20313f; --line:#2d4354; --ink:#edf5f8; --muted:#9db0bc; --accent:#f2b84b; --good:#61d095; --bad:#f28c8c; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:linear-gradient(135deg,#0c151c,#172631); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif; }
+    .shell { max-width:1360px; margin:0 auto; padding:28px 22px 50px; }
+    header { display:flex; justify-content:space-between; gap:20px; align-items:end; margin-bottom:22px; }
+    h1 { margin:0 0 5px; font-size:30px; letter-spacing:.02em; } h2 { font-size:16px; margin:0 0 12px; } p { margin:0; color:var(--muted); }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; } button { border:1px solid var(--line); border-radius:9px; background:var(--panel-2); color:var(--ink); padding:9px 13px; cursor:pointer; font:inherit; } button:hover { border-color:var(--accent); } button.primary { background:var(--accent); border-color:var(--accent); color:#16130d; font-weight:700; }
+    .layout { display:grid; grid-template-columns:280px minmax(0,1fr) 300px; gap:16px; align-items:start; } .panel { background:rgba(23,35,46,.94); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:0 12px 28px #07101755; }
+    .palette { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:12px 0 16px; } .palette button { padding:11px 4px; }
+    .suit-title { color:var(--muted); font-size:12px; margin-top:12px; } .hint { font-size:12px; color:var(--muted); }
+    .board { display:grid; gap:13px; } .zone { min-height:108px; border:1px dashed #527083; border-radius:12px; padding:12px; background:#0f1b23aa; } .zone.over { border-color:var(--accent); background:#2d3b2788; } .zone-head { display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin-bottom:9px; }
+    .rack { display:flex; flex-wrap:wrap; gap:7px; min-height:55px; align-items:center; } .tile { width:42px; height:55px; border-radius:7px; background:#f8f4e8; color:#17202a; border:2px solid #d5cdb8; display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; font-size:18px; cursor:grab; box-shadow:0 3px 0 #9c927e; user-select:none; } .tile.tiao { color:#277f57; } .tile.selected { outline:3px solid var(--accent); transform:translateY(-3px); } .tile:active { cursor:grabbing; }
+    .groups { display:flex; flex-wrap:wrap; gap:12px; min-height:58px; } .meld-group { display:flex; gap:4px; padding:5px; border:1px solid #526b7a; border-radius:8px; }
+    .controls { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; } .controls button { font-size:12px; padding:7px 9px; } .danger { color:#ffb1b1; }
+    label { display:flex; align-items:center; gap:8px; color:var(--muted); margin:9px 0; } input[type=checkbox] { accent-color:var(--accent); } select { background:var(--panel-2); color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:7px; }
+    .result { min-height:180px; border-radius:11px; padding:14px; background:#0e1b23; border:1px solid var(--line); } .result.win { border-color:var(--good); } .result.no-win { border-color:var(--bad); } .result-title { font-size:24px; font-weight:800; margin-bottom:7px; } .win { color:var(--good); } .no-win { color:var(--bad); } .fan-total { font-size:28px; color:var(--accent); font-weight:800; } .fans { margin-top:10px; display:grid; gap:6px; } .fan-row { display:flex; justify-content:space-between; color:var(--muted); } .error { color:var(--bad); white-space:pre-wrap; }
+    @media (max-width:1000px) { .layout { grid-template-columns:1fr 1fr; } .layout > .panel:last-child { grid-column:1 / -1; } } @media (max-width:650px) { header { display:block; } .actions { margin-top:14px; } .layout { grid-template-columns:1fr; } .layout > .panel:last-child { grid-column:auto; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div><h1>崇州麻將｜牌面測試台</h1><p>拖曳或點選牌面，快速驗證目前的胡牌與番數規則。</p></div>
+      <div class="actions"><button id="sample">載入範例</button><button id="clear">清空</button><button class="primary" id="analyze">分析這手牌</button></div>
+    </header>
+    <div class="layout">
+      <aside class="panel"><h2>牌庫</h2><p class="hint">點牌加入暗手；選牌後用下方按鈕移動。</p><div id="palette"></div><div class="controls"><button data-move="hand">移到暗手</button><button data-move="discard">移到棄牌</button><button data-move="delete" class="danger">刪除選牌</button></div></aside>
+      <section class="panel board">
+        <div class="zone" data-zone="hand"><div class="zone-head"><span>暗手</span><span id="hand-count">0 張</span></div><div class="rack" id="hand"></div></div>
+        <div class="zone" data-zone="own-pung"><div class="zone-head"><span>自己的碰牌</span><span>選 3 張同牌後按「組碰」</span></div><div class="groups" id="own-pung"></div></div>
+        <div class="zone" data-zone="own-kong"><div class="zone-head"><span>自己的杠牌</span><span>選 4 張同牌後按「組杠」</span></div><div class="groups" id="own-kong"></div></div>
+        <div class="zone" data-zone="visible-pung"><div class="zone-head"><span>其他玩家碰牌</span><span>計入可見牌</span></div><div class="groups" id="visible-pung"></div></div>
+        <div class="zone" data-zone="visible-kong"><div class="zone-head"><span>其他玩家杠牌</span><span>計入可見牌</span></div><div class="groups" id="visible-kong"></div></div>
+        <div class="zone" data-zone="discard"><div class="zone-head"><span>場上棄牌</span><span id="discard-count">0 張</span></div><div class="rack" id="discard"></div></div>
+        <div class="controls"><button data-group="own-pung">組成自己的碰牌</button><button data-group="own-kong">組成自己的杠牌</button><button data-group="visible-pung">加入其他玩家碰牌</button><button data-group="visible-kong">加入其他玩家杠牌</button></div>
+      </section>
+      <aside class="panel"><h2>牌局資訊</h2><label>最近事件 <select id="last-event"><option value="none">無</option><option value="self_draw">自摸</option><option value="discard">點炮</option><option value="rob_kong">搶杠胡</option></select></label><label><input type="checkbox" id="gang">剛剛有杠</label><label><input type="checkbox" id="last-wall">海底最後一張</label><label><input type="checkbox" id="reported">報胡</label><label>活躍玩家 <input id="active" value="0,1,2,3" aria-label="活躍玩家"></label><div class="result" id="result"><span class="hint">放好牌後按「分析這手牌」。</span></div></aside>
+    </div>
+  </main>
+  <script>
+    const state = { hand: [], discard: [], ownPung: [], ownKong: [], visiblePung: [], visibleKong: [], selected: new Set() };
+    const suitNames = { tong: '筒', tiao: '條' };
+    const uid = (suit, rank) => `${suit}-${rank}-${Math.random().toString(36).slice(2,8)}`;
+    const tile = (suit, rank) => ({ id: uid(suit, rank), suit, rank });
+    const allTiles = () => [...state.hand, ...state.discard, ...state.ownPung.flat(), ...state.ownKong.flat(), ...state.visiblePung.flat(), ...state.visibleKong.flat()];
+    const selectedTiles = () => allTiles().filter(t => state.selected.has(t.id));
+    function removeIds(ids) {
+      for (const key of ['hand','discard']) state[key] = state[key].filter(t => !ids.has(t.id));
+      for (const key of ['ownPung','ownKong','visiblePung','visibleKong']) state[key] = state[key].map(g => g.filter(t => !ids.has(t.id))).filter(g => g.length);
+    }
+    function card(t) { const el = document.createElement('div'); el.className = `tile ${t.suit}`; el.draggable = true; el.dataset.id=t.id; el.innerHTML=`<span>${t.rank}</span><small>${suitNames[t.suit]}</small>`; if(state.selected.has(t.id)) el.classList.add('selected'); el.onclick=()=>{ state.selected.has(t.id) ? state.selected.delete(t.id) : state.selected.add(t.id); render(); }; el.ondragstart=e=>{ state.selected=new Set([t.id]); e.dataTransfer.setData('text/plain',t.id); }; return el; }
+    function renderRack(id, items) { const el=document.getElementById(id); el.replaceChildren(...items.map(card)); }
+    function renderGroups(id, groups) { const el=document.getElementById(id); el.replaceChildren(...groups.map(group=>{const box=document.createElement('div');box.className='meld-group';box.append(...group.map(card));return box;})); }
+    function render() { renderRack('hand',state.hand); renderRack('discard',state.discard); renderGroups('own-pung',state.ownPung); renderGroups('own-kong',state.ownKong); renderGroups('visible-pung',state.visiblePung); renderGroups('visible-kong',state.visibleKong); document.getElementById('hand-count').textContent=`${state.hand.length} 張`; document.getElementById('discard-count').textContent=`${state.discard.length} 張`; }
+    function move(target) { const picked=selectedTiles(); if(!picked.length)return; const ids=new Set(picked.map(t=>t.id)); removeIds(ids); if(target==='delete'){state.selected.clear();render();return;} if(target==='hand')state.hand.push(...picked); if(target==='discard')state.discard.push(...picked); state.selected.clear();render(); }
+    function makeGroup(key, expected) { const picked=selectedTiles(); if(picked.length!==expected || picked.some(t=>t.id!==picked[0].id && (t.suit!==picked[0].suit || t.rank!==picked[0].rank))){alert(`請選 ${expected} 張相同的牌`);return;} removeIds(new Set(picked.map(t=>t.id))); state[key].push(picked);state.selected.clear();render(); }
+    function payload() { const melds=(key,kind)=>state[key].map(group=>({kind,tiles:group.map(t=>({suit:t.suit,rank:t.rank}))})); return {hand:state.hand.map(t=>({suit:t.suit,rank:t.rank})),own_melds:[...melds('ownPung','pung'),...melds('ownKong','kong')],visible_melds:[...melds('visiblePung','pung'),...melds('visibleKong','kong')],discards:state.discard.map(t=>({suit:t.suit,rank:t.rank})),active_players:document.getElementById('active').value.split(',').map(x=>Number(x.trim())).filter(Number.isInteger),last_event:document.getElementById('last-event').value,gang_just_occurred:document.getElementById('gang').checked,last_wall_tile:document.getElementById('last-wall').checked,reported_hu:document.getElementById('reported').checked}; }
+    async function analyze(){const box=document.getElementById('result');box.innerHTML='<span class="hint">分析中…</span>';try{const res=await fetch('/api/evaluate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});const data=await res.json();if(!data.ok)throw Error(data.error);const r=data.result;box.className=`result ${r.is_win?'win':'no-win'}`;if(!r.is_win){box.innerHTML='<div class="result-title no-win">目前未胡</div><p>可以繼續調整牌面或進入牌效分析。</p>';return;}const labels={standard:'普通胡',qinghu:'請胡',long_qing:'龍請'};box.innerHTML=`<div class="result-title win">胡牌：${labels[r.winning_type]||r.winning_type}</div><div class="fan-total">${r.total_fan} 番</div><div class="fans">${r.fans.map(f=>`<div class="fan-row"><span>${f.name}</span><span>${f.value} 番</span></div>`).join('')}</div>`;}catch(e){box.className='result no-win';box.innerHTML=`<div class="error">輸入有問題：${e.message}</div>`;}}
+    function loadSample(){state.hand=[...[[2,'tong'],[2,'tong'],[2,'tong'],[5,'tong'],[5,'tong'],[5,'tong'],[8,'tiao'],[8,'tiao'],[8,'tiao'],[8,'tong'],[8,'tong']].map(([rank,suit])=>tile(suit,rank))];state.discard=[];state.ownPung=[];state.ownKong=[];state.visiblePung=[];state.visibleKong=[];state.selected.clear();document.getElementById('last-event').value='none';render();}
+    document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>move(b.dataset.move)); document.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>makeGroup(b.dataset.group,b.dataset.group.endsWith('pung')?3:4)); document.getElementById('analyze').onclick=analyze; document.getElementById('sample').onclick=loadSample; document.getElementById('clear').onclick=()=>{state.hand=[];state.discard=[];state.ownPung=[];state.ownKong=[];state.visiblePung=[];state.visibleKong=[];state.selected.clear();render();};
+    document.querySelectorAll('[data-zone]').forEach(zone=>{zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')};zone.ondragleave=()=>zone.classList.remove('over');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');const id=e.dataTransfer.getData('text/plain');state.selected=new Set([id]);const target=zone.dataset.zone;if(target==='hand'||target==='discard')move(target);}});
+    const palette=document.getElementById('palette'); for(const suit of ['tong','tiao']){const title=document.createElement('div');title.className='suit-title';title.textContent=suitNames[suit];palette.append(title);const grid=document.createElement('div');grid.className='palette';for(let rank=1;rank<=9;rank++){const b=document.createElement('button');b.textContent=`${rank}${suitNames[suit]}`;b.onclick=()=>{if(allTiles().filter(t=>t.suit===suit&&t.rank===rank).length>=4){alert('同一張牌最多四張');return;}state.hand.push(tile(suit,rank));render();};grid.append(b);}palette.append(grid);}
+    render();
+  </script>
+</body>
+</html>

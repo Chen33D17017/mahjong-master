@@ -1,0 +1,61 @@
+"""JSON adapter used by the lightweight local board UI."""
+
+from collections.abc import Mapping
+from typing import Any
+
+from .hands import Hand, Meld, MeldType
+from .snapshot import BoardSnapshot, SnapshotEvent, evaluate_snapshot
+from .tiles import Suit, Tile
+from .patterns import FAN_VALUES
+
+
+def snapshot_from_payload(payload: Mapping[str, Any]) -> BoardSnapshot:
+    """Build a validated BoardSnapshot from the UI JSON payload."""
+
+    own_melds = tuple(_meld_from_payload(item) for item in payload.get("own_melds", ()))
+    hand = Hand.from_tiles(
+        (_tile_from_payload(item) for item in payload.get("hand", ())),
+        own_melds,
+    )
+    return BoardSnapshot(
+        hand=hand,
+        visible_discards=tuple(_tile_from_payload(item) for item in payload.get("discards", ())),
+        visible_melds=tuple(_meld_from_payload(item) for item in payload.get("visible_melds", ())),
+        active_players=tuple(payload.get("active_players", (0, 1, 2, 3))),
+        player_index=int(payload.get("player_index", 0)),
+        last_event=SnapshotEvent(payload.get("last_event", SnapshotEvent.NONE.value)),
+        gang_just_occurred=bool(payload.get("gang_just_occurred", False)),
+        last_wall_tile=bool(payload.get("last_wall_tile", False)),
+        reported_hu=bool(payload.get("reported_hu", False)),
+    )
+
+
+def evaluate_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
+    snapshot = snapshot_from_payload(payload)
+    result = evaluate_snapshot(snapshot)
+    return {
+        "is_win": result.is_win,
+        "winning_type": result.winning_type.value,
+        "total_fan": result.total_fan,
+        "fans": [
+            {"name": fan.value, "value": FAN_VALUES[fan]}
+            for fan in result.fans
+        ],
+        "remaining_tile_counts": snapshot.remaining_tile_counts,
+    }
+
+
+def _tile_from_payload(payload: Mapping[str, Any]) -> Tile:
+    try:
+        return Tile(Suit(payload["suit"]), int(payload["rank"]))
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError("tile must contain suit=tong/tiao and rank=1..9") from error
+
+
+def _meld_from_payload(payload: Mapping[str, Any]) -> Meld:
+    try:
+        kind = MeldType(payload["kind"])
+        tiles = tuple(_tile_from_payload(item) for item in payload["tiles"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError("meld must contain kind and tiles") from error
+    return Meld(kind, tiles)
