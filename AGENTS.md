@@ -48,13 +48,6 @@ If a code change exposes an ambiguity in the rules, stop and record it in the re
 - When the change is ready for review, use `gh pr create` and include a concise summary, test command, and any known limitations.
 - Do not merge a PR unless the user explicitly asks for merging. The user reviews PRs.
 
-## Current M1 sequence
+## Milestones
 
-1. Tile and hand models.
-2. Ordinary winning detection.
-3. Qinghu, Long Qinghu, and Qinghu failure handling.
-4. Pattern and fan detection.
-5. Scoring and gang settlement.
-6. Blood-battle and draw/check-call state transitions.
-
-Each completed slice should update the roadmap, pass tests, and be saved in a reviewable commit or PR.
+Use [`docs/ROADMAP.md`](docs/ROADMAP.md) as the current source of truth for M0–M6 milestones and task status. Each completed slice should update the roadmap, pass tests, and be saved in a reviewable commit or PR.
