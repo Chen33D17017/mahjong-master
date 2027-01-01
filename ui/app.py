@@ -40,10 +40,17 @@ class UIRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self) -> None:  # noqa: N802
-        if urlparse(self.path).path not in {"/", "/index.html"}:
+        pages = {
+            "/": "index.html",
+            "/index.html": "index.html",
+            "/m2a": "m2a.html",
+            "/m1-samples": "m1_samples.html",
+        }
+        page = pages.get(urlparse(self.path).path)
+        if page is None:
             self.send_error(404)
             return
-        content = (UI_ROOT / "static" / "index.html").read_bytes()
+        content = (UI_ROOT / "static" / page).read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))

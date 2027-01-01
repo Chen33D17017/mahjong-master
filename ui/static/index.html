@@ -30,7 +30,7 @@
   <main class="shell">
     <header>
       <div><h1>崇州麻將｜牌面測試台</h1><p>拖曳或點選牌面，快速驗證目前的胡牌與番數規則。</p></div>
-      <div class="actions"><button id="sample">載入範例</button><button id="clear">清空</button><button class="primary" id="analyze">分析這手牌</button></div>
+      <div class="actions"><a href="/m1-samples"><button type="button">M1 胡牌／番數樣本</button></a><a href="/m2a"><button type="button">M2-A 牌效標注</button></a><button id="sample">載入範例</button><button id="clear">清空</button><button class="primary" id="analyze">分析這手牌</button></div>
     </header>
     <div class="layout">
       <aside class="panel"><h2>牌庫</h2><p class="hint">點牌加入暗手；選牌後用下方按鈕移動。</p><div id="palette"></div><div class="controls"><button data-move="hand">移到暗手</button><button data-move="discard">移到棄牌</button><button data-move="delete" class="danger">刪除選牌</button></div><hr><h2>圖片讀牌</h2><p class="hint">上傳後先人工確認牌面與用途，再套用到牌面。</p><input id="vision-file" type="file" accept="image/*"><div class="controls"><button id="vision-analyze">辨識圖片</button><button id="vision-apply" class="primary">套用確認結果</button></div><div id="vision-status" class="vision-status"></div><div id="vision-preview" class="vision-preview" hidden><img id="vision-image" alt="圖片預覽"><div id="vision-boxes"></div></div><div id="vision-list" class="vision-list"></div></aside>
