@@ -10,6 +10,7 @@ from .recommendation import recommend_snapshot
 from .snapshot import BoardSnapshot, SnapshotEvent, evaluate_snapshot
 from .tiles import Suit, Tile
 from .patterns import FAN_NAMES, FAN_VALUES
+from .probability import analyze_probability
 
 
 def snapshot_from_payload(payload: Mapping[str, Any]) -> BoardSnapshot:
@@ -40,6 +41,11 @@ def snapshot_from_payload(payload: Mapping[str, Any]) -> BoardSnapshot:
         gang_just_occurred=bool(payload.get("gang_just_occurred", False)),
         last_wall_tile=bool(payload.get("last_wall_tile", False)),
         reported_hu=bool(payload.get("reported_hu", False)),
+        wall_remaining_count=(
+            int(payload["wall_remaining_count"])
+            if payload.get("wall_remaining_count") is not None
+            else None
+        ),
     )
 
 
@@ -189,6 +195,55 @@ def recommend_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
         "best_discard": discard_item(result.best_discard) if result.best_discard else None,
         "discard_options": [discard_item(item) for item in result.discard_options],
         "best_gang": gang_item(result.best_gang) if result.best_gang else None,
+        "gang_options": [gang_item(item) for item in result.gang_options],
+    }
+
+
+def probability_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Serialize M3-A exact one-draw probabilities for the local UI."""
+
+    result = analyze_probability(snapshot_from_payload(payload))
+
+    def discard_item(item: Any) -> dict[str, Any]:
+        analysis = item.analysis
+        return {
+            "discard": _tile_to_payload(analysis.discarded_tile),
+            "effective_tile_count": analysis.total_remaining_count,
+            "effective_probability": item.effective_probability,
+            "expected_fan_per_draw": item.expected_fan_per_draw,
+            "conditional_average_fan": item.conditional_average_fan,
+            "effective_tiles": [
+                {
+                    "tile": _tile_to_payload(draw.tile),
+                    "remaining_count": draw.remaining_count,
+                    "probability": draw.remaining_count / result.wall_remaining_count,
+                    "total_fan": draw.evaluation.total_fan,
+                    "fans": [FAN_NAMES[fan] for fan in draw.evaluation.fans],
+                }
+                for draw in analysis.effective_draws
+            ],
+        }
+
+    def gang_item(item: Any) -> dict[str, Any]:
+        analysis = item.analysis
+        return {
+            "gang": {
+                "suit": analysis.candidate.tile.suit.value,
+                "rank": analysis.candidate.tile.rank,
+                "kind": analysis.candidate.kind,
+            },
+            "win_probability": item.win_probability,
+            "expected_fan_per_draw": item.expected_fan_per_draw,
+            "conditional_average_fan": item.conditional_average_fan,
+            "winning_remaining_count": sum(
+                replacement.remaining_count
+                for replacement in analysis.winning_replacements
+            ),
+        }
+
+    return {
+        "wall_remaining_count": result.wall_remaining_count,
+        "discard_options": [discard_item(item) for item in result.discard_options],
         "gang_options": [gang_item(item) for item in result.gang_options],
     }
 
